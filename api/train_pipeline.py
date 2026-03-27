@@ -98,11 +98,23 @@ def write_merged_run_config(
     out_path: Path,
     *,
     data_path: str,
-    train_iters: int,
+    train_iters: int | None = None,
     save: str,
     load: str,
     pretrain_partial_init: str | None = None,
     log_dir: str,
+    learning_rate: float | None = None,
+    warmup: float | None = None,
+    lr_decay_style: str | None = None,
+    min_lr: float | None = None,
+    weight_decay: float | None = None,
+    gradient_clipping: float | None = None,
+    train_micro_batch_size_per_gpu: int | None = None,
+    gradient_accumulation_steps: int | None = None,
+    hidden_dropout: float | None = None,
+    attention_dropout: float | None = None,
+    checkpoint_factor: int | None = None,
+    keep_last_n_checkpoints: int | None = None,
 ) -> None:
     """
     NeoX from_ymls() rejects duplicate keys across files, so we merge overrides into one YAML.
@@ -112,6 +124,8 @@ def write_merged_run_config(
     checkpoint — NeoX uses it only when ``load`` contains no checkpoint yet
     (first run), copying the smaller pretrained weights into the expanded
     architecture via ``custom_load_fn_incremental``.
+
+    All hyperparameter kwargs are optional; when None the base YAML value is kept.
     """
     base_path = (tf_root / "configs" / base_config).resolve()
     if not base_path.is_file():
@@ -121,8 +135,9 @@ def write_merged_run_config(
         raise ValueError(f"invalid base config (expected mapping): {base_path}")
 
     cfg["data_path"] = data_path
-    cfg["train_iters"] = train_iters
-    cfg["lr_decay_iters"] = train_iters
+    if train_iters is not None:
+        cfg["train_iters"] = train_iters
+        cfg["lr_decay_iters"] = train_iters
     cfg["save"] = save
     cfg["load"] = load
     cfg["log_dir"] = log_dir
@@ -130,6 +145,31 @@ def write_merged_run_config(
 
     if pretrain_partial_init is not None:
         cfg["pretrain_partial_init"] = pretrain_partial_init
+
+    if learning_rate is not None:
+        cfg["optimizer"]["params"]["lr"] = learning_rate
+    if warmup is not None:
+        cfg["warmup"] = warmup
+    if lr_decay_style is not None:
+        cfg["lr_decay_style"] = lr_decay_style
+    if min_lr is not None:
+        cfg["min_lr"] = min_lr
+    if weight_decay is not None:
+        cfg["weight_decay"] = weight_decay
+    if gradient_clipping is not None:
+        cfg["gradient_clipping"] = gradient_clipping
+    if train_micro_batch_size_per_gpu is not None:
+        cfg["train_micro_batch_size_per_gpu"] = train_micro_batch_size_per_gpu
+    if gradient_accumulation_steps is not None:
+        cfg["gradient_accumulation_steps"] = gradient_accumulation_steps
+    if hidden_dropout is not None:
+        cfg["hidden_dropout"] = hidden_dropout
+    if attention_dropout is not None:
+        cfg["attention_dropout"] = attention_dropout
+    if checkpoint_factor is not None:
+        cfg["checkpoint_factor"] = checkpoint_factor
+    if keep_last_n_checkpoints is not None:
+        cfg["keep_last_n_checkpoints"] = keep_last_n_checkpoints
 
     out_path = out_path.resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)

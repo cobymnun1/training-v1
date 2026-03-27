@@ -171,9 +171,77 @@ def wipe():
         _train_lock.release()
 
 
+_LR_DECAY_STYLES = ("cosine", "linear", "constant")
+
+
+def _validate_train_body(body: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """Extract and validate optional hyperparameter fields from the request body.
+
+    Returns (params, errors). params always contains every key; unset fields are None.
+    """
+    errors: list[str] = []
+
+    def _pos_int(key: str, default: int | None = None) -> int | None:
+        val = body.get(key, default)
+        if val is None:
+            return None
+        if not isinstance(val, int) or isinstance(val, bool) or val < 1:
+            errors.append(f"{key} must be a positive integer")
+            return None
+        return val
+
+    def _pos_float(key: str) -> float | None:
+        val = body.get(key)
+        if val is None:
+            return None
+        if not isinstance(val, (int, float)) or isinstance(val, bool) or val <= 0:
+            errors.append(f"{key} must be a positive number")
+            return None
+        return float(val)
+
+    def _dropout(key: str) -> float | None:
+        val = body.get(key)
+        if val is None:
+            return None
+        if not isinstance(val, (int, float)) or isinstance(val, bool) or not (0 <= val < 1):
+            errors.append(f"{key} must be a number in [0, 1)")
+            return None
+        return float(val)
+
+    train_iters = _pos_int("train_iters", TRAIN_ITERS)
+
+    lr_decay_style = body.get("lr_decay_style")
+    if lr_decay_style is not None and lr_decay_style not in _LR_DECAY_STYLES:
+        errors.append(f'lr_decay_style must be one of {_LR_DECAY_STYLES}')
+        lr_decay_style = None
+
+    params: dict[str, Any] = {
+        "train_iters": train_iters,
+        "learning_rate": _pos_float("learning_rate"),
+        "warmup": _pos_float("warmup"),
+        "lr_decay_style": lr_decay_style,
+        "min_lr": _pos_float("min_lr"),
+        "weight_decay": _pos_float("weight_decay"),
+        "gradient_clipping": _pos_float("gradient_clipping"),
+        "train_micro_batch_size_per_gpu": _pos_int("train_micro_batch_size_per_gpu"),
+        "gradient_accumulation_steps": _pos_int("gradient_accumulation_steps"),
+        "hidden_dropout": _dropout("hidden_dropout"),
+        "attention_dropout": _dropout("attention_dropout"),
+        "checkpoint_factor": _pos_int("checkpoint_factor"),
+        "keep_last_n_checkpoints": _pos_int("keep_last_n_checkpoints"),
+    }
+    return params, errors
+
+
 @app.post("/train")
 def train():
     _require_key()
+
+    body = request.get_json(silent=True) or {}
+    params, errors = _validate_train_body(body)
+    if errors:
+        return jsonify(errors=errors), 400
+
     if not _train_lock.acquire(blocking=False):
         return jsonify(error="training already in progress"), 409
 
@@ -241,11 +309,23 @@ def train():
                     TRAIN_BASE_CONFIG,
                     run_config_path,
                     data_path=data_path,
-                    train_iters=TRAIN_ITERS,
+                    train_iters=params["train_iters"],
                     save=str(ckpt),
                     load=str(ckpt),
                     pretrain_partial_init=str(pretrained_ckpt_dir(tf_root)),
                     log_dir=str(logs),
+                    learning_rate=params["learning_rate"],
+                    warmup=params["warmup"],
+                    lr_decay_style=params["lr_decay_style"],
+                    min_lr=params["min_lr"],
+                    weight_decay=params["weight_decay"],
+                    gradient_clipping=params["gradient_clipping"],
+                    train_micro_batch_size_per_gpu=params["train_micro_batch_size_per_gpu"],
+                    gradient_accumulation_steps=params["gradient_accumulation_steps"],
+                    hidden_dropout=params["hidden_dropout"],
+                    attention_dropout=params["attention_dropout"],
+                    checkpoint_factor=params["checkpoint_factor"],
+                    keep_last_n_checkpoints=params["keep_last_n_checkpoints"],
                 )
             except (FileNotFoundError, ValueError) as e:
                 yield _sse("error", {"message": str(e)})
@@ -259,7 +339,7 @@ def train():
                     "data_path": data_path,
                     "config_path": str(run_config_path),
                     "base_config": TRAIN_BASE_CONFIG,
-                    "train_iters": TRAIN_ITERS,
+                    "train_iters": params["train_iters"],
                 },
             )
             train_failed = False

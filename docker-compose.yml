@@ -12,7 +12,7 @@ services:
       PORT: "8000"
       PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
     volumes:
-      - provenant_uploads:/app/uploads
+      - /mnt/provenant_data/uploads:/app/uploads
     deploy:
       resources:
         reservations:
@@ -20,6 +20,3 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
-
-volumes:
-  provenant_uploads:

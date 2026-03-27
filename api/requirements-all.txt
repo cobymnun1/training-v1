@@ -1,0 +1,4 @@
+# Single environment for Flask + /train (preprocess + deepy).
+# From repo root: pip install -r api/requirements-all.txt
+-r requirements.txt
+-r ../TokenFormer/requirements/requirements.txt

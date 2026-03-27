@@ -1,0 +1,71 @@
+# ── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+pip-wheel-metadata/
+MANIFEST
+
+# ── Virtual environments ──────────────────────────────────────────────────────
+venv/
+.venv/
+env/
+.env/
+
+# ── IDE / editor ──────────────────────────────────────────────────────────────
+.cursor/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# ── Build logs & temp files ───────────────────────────────────────────────────
+build.log
+*.log
+
+# ── Uploads (runtime data, not source) ───────────────────────────────────────
+uploads/
+
+# ── TokenFormer runtime artifacts ────────────────────────────────────────────
+TokenFormer/data/
+TokenFormer/work_dirs/
+TokenFormer/pretrained/
+TokenFormer/__pycache__/
+TokenFormer/**/__pycache__/
+TokenFormer/**/*.py[cod]
+
+# ── TokenFormer downloaded model weights (large binaries) ────────────────────
+TokenFormer/TokenFormer-150M/
+TokenFormer/TokenFormer-450M/
+TokenFormer/TokenFormer-900M/
+TokenFormer/TokenFormer-1-5B/
+TokenFormer/*.bin
+TokenFormer/*.safetensors
+
+# ── TokenFormer dataset artifacts ────────────────────────────────────────────
+TokenFormer/enwik8/
+TokenFormer/**/*.bin
+TokenFormer/**/*.idx
+
+# ── apex (nested git repo – commit as submodule or exclude entirely) ──────────
+apex/
+
+# ── CUDA / compiled extensions ────────────────────────────────────────────────
+*.so
+*.o
+*.a
+*.cu.o
+
+# ── Pytest / coverage ─────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/

@@ -1,0 +1,25 @@
+# Local / single-host run with GPU and persistent uploads.
+#   export API_KEY=your-secret
+#   docker compose up --build
+
+services:
+  provenant-api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      API_KEY: ${API_KEY:?Set API_KEY in the environment}
+      PORT: "8000"
+      PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+    volumes:
+      - provenant_uploads:/app/uploads
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  provenant_uploads:
